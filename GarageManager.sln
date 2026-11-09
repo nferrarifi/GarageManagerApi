@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37411.7
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GarageManagerApi", "src\GarageManagerApi\GarageManagerApi.csproj", "{1C83A135-13A4-4818-ADB7-8C0B0A2C6F4A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GarageManagerApi.Tests", "tests\GarageManagerApi.Tests\GarageManagerApi.Tests.csproj", "{546DC859-0119-420F-9376-94D4E502E56E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1C83A135-13A4-4818-ADB7-8C0B0A2C6F4A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1C83A135-13A4-4818-ADB7-8C0B0A2C6F4A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1C83A135-13A4-4818-ADB7-8C0B0A2C6F4A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1C83A135-13A4-4818-ADB7-8C0B0A2C6F4A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{546DC859-0119-420F-9376-94D4E502E56E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{546DC859-0119-420F-9376-94D4E502E56E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{546DC859-0119-420F-9376-94D4E502E56E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{546DC859-0119-420F-9376-94D4E502E56E}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E51EC6DC-6E16-43A3-934C-A92E0427FA7E}
+	EndGlobalSection
+EndGlobal
