@@ -26,6 +26,8 @@ namespace GarageManagerApi
                 });
             });
             DependencyInjection.AddDbContext(builder.Services, builder.Configuration);
+            DependencyInjection.AddRepositories(builder.Services);
+            DependencyInjection.AddServices(builder.Services);
 
             var app = builder.Build();
 

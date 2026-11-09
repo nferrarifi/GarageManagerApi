@@ -1,8 +1,19 @@
 # GarageManagerApi
 
-A fresh backend scaffold with no business models, resource endpoints, user system,
-or tenant implementation. Swagger initially contains no resource operations.
-The EF Core context is empty; no database or migrations are created.
+A backend with CarBrands and CarModels lookup models and versioned EF Core migrations.
+Authenticated read endpoints expose car brands and models. There is no user system
+or tenant implementation yet.
+
+## Catalog endpoints
+
+All catalog endpoints require a token meeting the `ReadOnly` access policy.
+
+- `GET /api/CarBrands`: all brands, ordered by name.
+- `GET /api/CarBrands/{id}`: one brand, or `404` when it does not exist.
+- `GET /api/CarModels/brand/{brandId}`: models for a brand, ordered by name.
+  Returns `404` for an unknown brand; an existing brand with no models returns
+  `200` with an empty `result` array. Entries contain `carModelId`, `carModelName`,
+  and `carBrandId` inside the standard API response wrapper.
 
 # Project setup
 
@@ -17,6 +28,50 @@ dotnet test GarageManager.sln --no-build
 ```
 
 ## Local configuration and secrets
+
+### Database migrations
+
+From the repository root, restore the pinned EF Core tool and apply migrations:
+
+```powershell
+dotnet tool restore
+dotnet ef database update --project src/GarageManagerApi -- --environment Development
+```
+
+The initial migration creates `dbo.CarBrands` and inserts 134 current and legacy
+brand names. `CarBrandId` is an identity primary key; `CarBrandName` is required,
+unique, limited to 100 characters, and cannot be blank. The catalog is a broad
+starter list, not an exhaustive worldwide registry.
+
+The `AddCarModels` migration creates an empty `dbo.CarModels` table with an
+identity `CarModelId`, a required nonblank `CarModelName` (up to 100 characters),
+and a required `CarBrandId` foreign key. Model names are unique within each brand.
+A brand cannot be deleted while models reference it.
+
+The `SeedArgentinaCarModels` migration inserts 463 curated model entries for the
+first twenty agreed brands plus BYD, BAIC, and Alfa Romeo.
+BAIC models use BAIC (ID 10); Beijing is not seeded as a separate brand.
+See the [batch inventory and naming rules](docs/argentina-model-seed-batch-1.md).
+
+The agreed Argentina brand selection, recent-arrival research, and model seed
+coverage tracker are in [Argentina vehicle catalog coverage](docs/argentina-vehicle-catalog.md).
+
+Brand seed IDs are permanent. Append new entries with unused IDs rather than
+renumbering existing entries. Create a migration after changing the model or seed:
+
+```powershell
+dotnet ef migrations add YourChangeName --project src/GarageManagerApi -- --environment Development
+```
+
+Commit the model, configuration, migrations, and model snapshot together. For
+deployment, generate a reviewable script and apply it to the target database:
+
+```powershell
+dotnet ef migrations script --idempotent --project src/GarageManagerApi --output deployment.sql -- --environment Development
+```
+
+The application does not apply migrations automatically at startup. Development
+uses the configured connection string, including any local User Secrets override.
 
 Run the configuration commands below from the API project directory:
 
