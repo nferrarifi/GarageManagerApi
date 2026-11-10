@@ -17,6 +17,8 @@ All catalog endpoints require a token meeting the `ReadOnly` access policy.
 
 # Project setup
 
+For the short, step-by-step fresh-clone setup, see [QUICKSTART.md](QUICKSTART.md).
+
 The solution lives at the repository root. Application code is in
 `src/GarageManagerApi`, and tests are in `tests/GarageManagerApi.Tests`.
 
