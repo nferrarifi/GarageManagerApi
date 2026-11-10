@@ -166,6 +166,8 @@ public class AuthenticationFlowTests
             services.AddDbContext<ApplicationDbContext>((provider, options) =>
                 options.UseSqlite(provider.GetRequiredService<SqliteConnection>()));
             services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
+            services.AddScoped<ICustomerRepository, CustomerRepository>();
+            services.AddScoped<ICustomerService, CustomerService>();
             services.AddScoped<IRefreshSessionService, RefreshSessionService>();
             services.AddScoped<CookieRequestGuard>();
             services.AddScoped<AccountTokenValidator>();

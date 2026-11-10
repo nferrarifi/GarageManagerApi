@@ -3639,6 +3639,48 @@ namespace GarageManagerApi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GarageManagerApi.Models.Customer", b =>
+                {
+                    b.Property<int>("CustomerId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerId"));
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ArchivedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<bool>("IsBusiness")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("CustomerId");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("Customers", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Customers_NameNotBlank", "LEN(LTRIM(RTRIM([CustomerName]))) > 0");
+                        });
+                });
+
             modelBuilder.Entity("GarageManagerApi.Models.RefreshSession", b =>
                 {
                     b.Property<Guid>("RefreshSessionId")
@@ -3787,6 +3829,17 @@ namespace GarageManagerApi.Migrations
                         .IsRequired();
 
                     b.Navigation("CarBrand");
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.Customer", b =>
+                {
+                    b.HasOne("GarageManagerApi.Models.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Account");
                 });
 
             modelBuilder.Entity("GarageManagerApi.Models.RefreshSession", b =>

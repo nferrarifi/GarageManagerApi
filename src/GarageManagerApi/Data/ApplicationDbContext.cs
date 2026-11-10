@@ -7,6 +7,7 @@ namespace GarageManagerApi.Data;
 public class ApplicationDbContext : IdentityUserContext<Account, Guid>
 {
     public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<AccessLevel> AccessLevels => Set<AccessLevel>();
     public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

@@ -30,12 +30,14 @@ public static class DependencyInjection
         services.AddScoped<AccountJwtBearerEvents>();
         services.AddScoped<ICarBrandService, CarBrandService>();
         services.AddScoped<ICarModelService, CarModelService>();
+        services.AddScoped<ICustomerService, CustomerService>();
     }
 
     public static void AddRepositories(IServiceCollection services)
     {
         services.AddScoped<ICarBrandRepository, CarBrandRepository>();
         services.AddScoped<ICarModelRepository, CarModelRepository>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
     }
