@@ -1,10 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using GarageManagerApi.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace GarageManagerApi.Data;
 
-public class ApplicationDbContext : DbContext
+public class ApplicationDbContext : IdentityUserContext<Account, Guid>
 {
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<AccessLevel> AccessLevels => Set<AccessLevel>();
+    public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<CarBrand> CarBrands => Set<CarBrand>();
     public DbSet<CarModel> CarModels => Set<CarModel>();
 

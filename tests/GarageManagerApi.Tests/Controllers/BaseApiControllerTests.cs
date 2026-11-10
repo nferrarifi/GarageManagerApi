@@ -29,6 +29,7 @@ public class BaseApiControllerTests
     [InlineData(ServiceErrorType.Validation, 400)]
     [InlineData(ServiceErrorType.NotFound, 404)]
     [InlineData(ServiceErrorType.Conflict, 409)]
+    [InlineData(ServiceErrorType.Unauthorized, 401)]
     [InlineData(null, 500)]
     public void Failure_UsesSameMappingForEveryHelper(
         ServiceErrorType? errorType, int expectedStatus)

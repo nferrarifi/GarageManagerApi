@@ -1,8 +1,8 @@
 # GarageManagerApi
 
 A backend with CarBrands and CarModels lookup models and versioned EF Core migrations.
-Authenticated read endpoints expose car brands and models. There is no user system
-or tenant implementation yet.
+Authenticated read endpoints expose car brands and models. Identity registration
+and login issue application-signed JWTs. Account-owned customer data is not implemented yet.
 
 ## Catalog endpoints
 
@@ -28,6 +28,34 @@ dotnet test GarageManager.sln --no-build
 ```
 
 ## Local configuration and secrets
+
+### Account storage and access levels
+
+`AddAccountsAndAccessLevels` creates `dbo.Accounts`, `dbo.AccessLevels`, and
+Identity's supporting user claims, logins, and tokens tables. The context uses
+`IdentityUserContext<Account, Guid>`; roles are not used for access levels.
+
+The SQL primary key is `AccountId` (`uniqueidentifier`), exposed as `Account.Id`
+in C# to follow Identity conventions. New accounts generate their UUID on the
+server. Email and normalized email are required; normalized email has a unique
+index. Registration uses `UserManager<Account>` (with email as the
+username) to normalize emails and securely hash passwords, never direct password
+assignment. Identity password hashing and EF stores are registered with
+`AddIdentityCore`; no accounts or passwords are seeded.
+
+Each account has a required `AccessLevelId` foreign key. Its initial default is
+ReadOnly in both C# and SQL. Seed IDs are permanent:
+
+| AccessLevelId | AccessLevelName |
+| --- | --- |
+| 1 | ReadOnly |
+| 2 | CanWrite |
+| 3 | CanDelete |
+
+Access level names match the existing `access_level` policy claims. Referenced
+levels cannot be deleted. Login reads the current level to issue the `access_level`
+claim. JWT validation checks the current account on every authenticated request;
+changed permissions invalidate old tokens. See authentication setup below.
 
 ### Database migrations
 
@@ -134,85 +162,170 @@ a managed secret store. The environment-variable name for this connection string
 Keep actual values out of committed deployment files and logs. Prefer workload
 identities over stored passwords where the database and hosting platform support them.
 
-## Development JWT authentication
+## Application JWT authentication
 
-API endpoints require an authenticated caller by default. Use `[AllowAnonymous]`
-only for endpoints intentionally made public. Development uses signed tokens from
-the .NET `user-jwts` tool; it does not require a user database or login endpoint.
+The API issues its own HS256-signed access tokens after successful Identity login.
+All environments use the same validation flow; an external authority and the
+`dotnet user-jwts` development tokens are no longer used.
 
-### Generate or renew a token
+### Configure the signing key
 
-Run this command in your own terminal (for example, Visual Studio's terminal), from
-the repository root, including when setting up a fresh clone. Use the same Windows
-account and environment that runs the API so that it can load the generated key:
+Run the initializer once from the repository root using PowerShell 7. It creates
+64 random bytes in local User Secrets without printing the key. An existing key
+is preserved, and unrelated secrets are left intact:
 
 ```powershell
-dotnet user-jwts create --project src/GarageManagerApi --name developer --audience GarageManagerApi --claim "access_level=ReadOnly" --valid-for 30d --output token
+./scripts/Initialize-JwtSecret.ps1
 ```
 
-Copy the printed token. It is valid for 30 days from generation and can be reused
-across application restarts. An expired token returns `401 Unauthorized`; run the
-same command again and replace the token used by your client or Swagger.
-Generating a replacement does not revoke an older token that is still valid.
+Non-secret defaults are in `appsettings.json`: `Jwt:Issuer` = `GarageManagerApi`,
+`Jwt:Audience` = `GarageManagerClient`, and `Jwt:AccessTokenMinutes` = `15`.
+The lifetime must be 1-60 minutes. Startup fails if required JWT configuration is
+missing or the Base64 signing key contains fewer than 32 bytes.
 
-The tool stores the signing key in User Secrets outside the repository. Each
-developer generates their own tokens locally. Never commit tokens or signing keys.
+In deployment, provide `Jwt__SigningKey` through the hosting secret store, and
+configure issuer/audience for that environment. Use a different key per environment;
+all API instances in one environment need the same key. User Secrets is for local
+Development only. Replacing the signing key invalidates all previously issued
+tokens. Never commit or log signing keys, passwords, or tokens.
 
-An optional `.development-token.txt` can hold a local convenience copy and is ignored by Git.
-The command above prints the new token but does not update that file automatically.
-If you use the file, replace its contents with the newly printed token only (no
-quotes or `Bearer` prefix). Restart the API after first generating its signing key.
+### Register, log in, and call protected endpoints
 
-### Access policies
-
-The shared policies use the `access_level` claim and have cumulative access:
-
-| Claim value | GET | POST / PUT | DELETE |
-| --- | --- | --- | --- |
-| `ReadOnly` | Allowed | Forbidden | Forbidden |
-| `CanWrite` | Allowed | Allowed | Forbidden |
-| `CanDelete` | Allowed | Allowed | Allowed |
-
-Use one of these commands from your own terminal at the repository root to issue
-a token for each access level:
+Apply the account migration if needed, then start the API:
 
 ```powershell
-dotnet user-jwts create --project src/GarageManagerApi --name reader --audience GarageManagerApi --claim "access_level=ReadOnly" --valid-for 30d --output token
-dotnet user-jwts create --project src/GarageManagerApi --name writer --audience GarageManagerApi --claim "access_level=CanWrite" --valid-for 30d --output token
-dotnet user-jwts create --project src/GarageManagerApi --name manager --audience GarageManagerApi --claim "access_level=CanDelete" --valid-for 30d --output token
-```
-
-Claim values are case-sensitive. Existing tokens without `access_level`, or with
-an unrecognized value, receive `403 Forbidden` on the policy-protected endpoints.
-Replace the token in Swagger when switching access levels. Allowed requests still
-undergo normal validation and business rules; authorization does not guarantee a
-successful operation.
-
-Apply these policies explicitly to new endpoints using
-`[Authorize(Policy = AccessPolicies.ReadOnly)]`, `CanWrite`, or `CanDelete`.
-The fallback policy requires authentication only; it does not automatically infer
-access requirements from the HTTP method. Policy definitions are independent of
-the resource domain, and must be applied explicitly when endpoints are added.
-
-### Use a token in Swagger or a client
-
-Start the API from the repository root:
-
-```powershell
+dotnet ef database update --project src/GarageManagerApi -- --environment Development
 dotnet run --project src/GarageManagerApi --launch-profile https
 ```
 
-Open `https://localhost:7327/swagger`, click **Authorize**, and paste the token
-without a `Bearer` prefix. Other clients send it in the request header:
+1. In `https://localhost:7327/swagger`, call `POST /api/Auth/register` with
+   `email` and `password`. Passwords require at least 12 characters, an uppercase
+   letter, lowercase letter, digit, and non-alphanumeric character. Registration
+   returns the new account ID and email, not a token. New accounts are always
+   ReadOnly; the request cannot select an account ID or permission level.
+2. Call `POST /api/Auth/login` with the same two fields. The standard API response
+   contains `result.accessToken`, `expiresAtUtc`, `accountId`, `accessLevel`, and
+   `tokenType` (`Bearer`). Supply the header `X-CSRF-Protection: 1` in Swagger.
+   Login also sets the refresh cookie; it is never included in the JSON response.
+   Responses containing tokens use `Cache-Control: no-store`.
+3. Click **Authorize** and paste `result.accessToken` without a Bearer prefix.
+   Other clients send `Authorization: Bearer <access-token>`.
 
-```http
-Authorization: Bearer <access-token>
+All authentication endpoints are anonymous and share a limit of 10 requests per
+minute per remote IP per API instance; excess requests return `429`. Invalid
+credentials, unknown accounts, locked accounts, and unsupported two-factor accounts
+return the same `401` message. Five failed password attempts lock the account for
+15 minutes. There are no two-factor, password reset, or email confirmation flows yet.
+
+Duplicate registration returns `409`; validation failures return `400`. No test
+accounts or fixed passwords are seeded. There is no public permission-management
+endpoint; access levels must be assigned through a trusted management process.
+
+### Token validation and permission changes
+
+Tokens have a 15-minute default lifetime and are not stored in the database.
+Signature, HS256 algorithm, issuer, audience, and expiration are validated first.
+The token subject (`sub`) is the account UUID; `sid` identifies its refresh session.
+After cryptographic validation, the API reads the account, access level, and
+session from the database on every authenticated request (no cache). Missing,
+expired, or revoked sessions, missing or locked accounts, changed Identity security
+stamps, and mismatched access levels cause `401`. Database failures are not treated as
+successful validation.
+
+When an account's permission changes in either direction, the client can call the
+refresh endpoint to get a token with current permissions. Rejected tokens are not
+silently replaced during a normal API request. Security-stamp changes (for example after a password
+reset through Identity) invalidate existing tokens too. JWT contents are readable;
+do not put secrets or sensitive customer information in claims.
+
+The existing policies remain cumulative:
+
+| Claim value | ReadOnly policy | CanWrite policy | CanDelete policy |
+| --- | --- | --- | --- |
+| ReadOnly | Allowed | Forbidden | Forbidden |
+| CanWrite | Allowed | Allowed | Forbidden |
+| CanDelete | Allowed | Allowed | Allowed |
+
+Apply `[Authorize(Policy = AccessPolicies.ReadOnly)]`, `CanWrite`, or `CanDelete`
+explicitly. The fallback policy requires authentication but does not infer
+permissions from the HTTP method. Valid tokens lacking the required policy receive
+`403`; missing, expired, invalid, or account-mismatched tokens receive `401`.
+
+### Refresh sessions and logout
+
+Apply the `AddRefreshSessions` migration before running the new authentication
+flow. It creates `RefreshSessions` and `RefreshTokens`, without seed data. Existing
+access tokens without a session ID require a new login after this upgrade.
+
+- `POST /api/Auth/login` creates a separate session per login and sends a random
+  64-byte refresh credential in the `__Secure-GarageManager.Refresh` cookie.
+- `POST /api/Auth/refresh` reads that cookie, rotates the refresh credential, and
+  returns a new access token in the same JSON shape as login. A valid access token
+  is not required; expired or stale access tokens do not block this endpoint.
+- `POST /api/Auth/logout` revokes the session identified by the cookie and clears
+  it. It returns `204`, including when no cookie exists. Other sessions remain
+  active. Discard the access token on the frontend too.
+
+The database stores only SHA-256 refresh-token hashes. A session stores its account,
+Identity security stamp, creation/last-use time, expiry, and revocation time. The
+default session lifetime is an **absolute seven days from login**: rotation does
+not extend it. Each used token is marked consumed and retained for replay detection.
+Refresh checks current permissions; password/security-stamp changes and lockout
+invalidate the session. A missing, malformed, unknown, expired, revoked, or reused
+refresh credential returns `401`. Refresh failures clear the browser cookie.
+
+Rotation uses a transaction and a database session-row write lock to serialize
+rotations across API instances. Reusing a consumed token revokes the entire
+session, including its replacement and issued access tokens. Logout also revokes
+issued access tokens through the per-request session check. A failed database
+transaction rolls back consumption of the original token. Database failures are
+server errors, not successful refreshes.
+
+Client requests must use **HTTPS**. Login, refresh, and logout require
+`X-CSRF-Protection: 1`; requests with an Origin must come from the API's own origin
+or an explicitly configured trusted frontend origin. Other requests return `403`.
+The custom header plus origin allowlist protects these cookie-based operations
+from cross-site request forgery. Do not add untrusted origins to the allowlist.
+
+Cookie defaults: `Secure`, `HttpOnly`, host-only, `SameSite=Strict`, and path
+`/api/Auth` (including any application PathBase). JavaScript should not read the
+refresh token. Angular must use `withCredentials: true` for login, refresh, and
+logout; fetch uses `credentials: 'include'`. Keep the access token in memory.
+
+The default allowed frontend is `https://localhost:4200`; run Angular with HTTPS
+to match the HTTPS API's scheme and allow same-site Strict cookies. Configure
+`RefreshTokens:AllowedOrigins` for your real frontend. Credentialed CORS is enabled
+only for those explicit origins. `RefreshTokens:SessionDays` accepts 1-30 days.
+`RefreshTokens:CookieSameSite` defaults to Strict; genuinely cross-site deployments
+may require None and remain subject to browser third-party-cookie restrictions.
+Secure cookies and request-origin/header checks remain required in every mode.
+Configure trusted forwarded headers when deploying behind a reverse proxy so
+the application recognizes the original HTTPS scheme and host.
+
+Example refresh request from a trusted browser frontend:
+
+```javascript
+const response = await fetch(`${apiUrl}/api/Auth/refresh`, {
+  method: 'POST',
+  credentials: 'include',
+  headers: { 'X-CSRF-Protection': '1' }
+});
 ```
 
-Missing, invalid, or expired tokens produce `401 Unauthorized`. An authenticated
-caller who does not meet an endpoint's authorization policy receives `403 Forbidden`.
+The frontend interceptor should share one refresh operation across concurrent
+`401` responses, then retry each original request once. Exclude login/refresh/logout
+from automatic refresh retries; `403` is not a signal to refresh. If refresh returns
+`401`, clear the access token and request login. Do not clear the session just
+because a temporary network error or `429` occurred. With strict replay detection,
+retrying an already consumed refresh credential (including after losing its
+successful response) requires a new login; no reuse grace window is provided.
 
-Development tokens are not a production login system. Outside Development, startup
-requires an HTTPS `Authentication:Schemes:Bearer:Authority` and an
-`Authentication:Schemes:Bearer:Audience` configured for a real identity provider.
-Clients then obtain replacement tokens through that provider's authentication flow.
+Consumed hashes must remain until their session expires so replay can be detected.
+Expired sessions and their token history can be purged together through the
+cascading session/token relationship. Automatic cleanup and all-device logout
+are not implemented yet. Identity's `AspNetUserTokens` table is separate from
+this refresh-session lifecycle.
+
+References: [refresh-token replay protection](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14),
+[custom-header CSRF protection](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#employing-custom-request-headers-for-ajaxapi),
+and [credentialed CORS](https://learn.microsoft.com/en-us/aspnet/core/security/cors).

@@ -4,6 +4,7 @@ namespace GarageManagerApi.Services
         {
             Validation,
             NotFound,
-            Conflict
+            Conflict,
+            Unauthorized
         }
 }

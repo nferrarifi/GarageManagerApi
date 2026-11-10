@@ -30,6 +30,8 @@ namespace GarageManagerApi.Controllers
             }
             switch (serviceResult.ErrorType)
             {
+                case ServiceErrorType.Unauthorized:
+                    return Unauthorized(ApiResponse<T>.Fail(401, serviceResult.Error ?? string.Empty));
                 case ServiceErrorType.Validation:
                     return BadRequest(ApiResponse<T>.Fail(400, serviceResult.Error ?? string.Empty));
                 case ServiceErrorType.Conflict:

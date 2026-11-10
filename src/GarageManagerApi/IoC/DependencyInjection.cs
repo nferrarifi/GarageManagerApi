@@ -1,6 +1,8 @@
 using GarageManagerApi.Data;
 using GarageManagerApi.Repositories;
 using GarageManagerApi.Services;
+using GarageManagerApi.Models;
+using GarageManagerApi.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 namespace GarageManagerApi.IoC;
@@ -9,6 +11,23 @@ public static class DependencyInjection
 {
     public static void AddServices(IServiceCollection services)
     {
+        services.AddIdentityCore<Account>(options =>
+        {
+            options.User.RequireUniqueEmail = true;
+            options.Password.RequiredLength = 12;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireDigit = false;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        }).AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddScoped<IAccessTokenService, AccessTokenService>();
+        services.AddScoped<IRefreshSessionService, RefreshSessionService>();
+        services.AddScoped<CookieRequestGuard>();
+        services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddScoped<AccountTokenValidator>();
+        services.AddScoped<AccountJwtBearerEvents>();
         services.AddScoped<ICarBrandService, CarBrandService>();
         services.AddScoped<ICarModelService, CarModelService>();
     }
@@ -17,6 +36,8 @@ public static class DependencyInjection
     {
         services.AddScoped<ICarBrandRepository, CarBrandRepository>();
         services.AddScoped<ICarModelRepository, CarModelRepository>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
     }
 
     public static void AddDbContext(IServiceCollection services, IConfiguration configuration)
