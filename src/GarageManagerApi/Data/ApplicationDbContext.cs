@@ -14,6 +14,10 @@ public class ApplicationDbContext : IdentityUserContext<Account, Guid>
     public DbSet<CarBrand> CarBrands => Set<CarBrand>();
     public DbSet<CarModel> CarModels => Set<CarModel>();
     public DbSet<Car> Cars => Set<Car>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderStatus> OrderStatuses => Set<OrderStatus>();
+    public DbSet<OrderJob> OrderJobs => Set<OrderJob>();
+    public DbSet<OrderPart> OrderParts => Set<OrderPart>();
 
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)

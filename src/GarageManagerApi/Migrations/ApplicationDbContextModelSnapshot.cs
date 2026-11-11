@@ -3727,6 +3727,169 @@ namespace GarageManagerApi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GarageManagerApi.Models.Order", b =>
+                {
+                    b.Property<int>("OrderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OrderId"));
+
+                    b.Property<int>("CarId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("OpenedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("OrderStatusId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<decimal>("OrderTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("OrderId");
+
+                    b.HasIndex("CarId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("OrderStatusId");
+
+                    b.ToTable("Orders", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Orders_OrderTotalNonNegative", "[OrderTotal] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.OrderJob", b =>
+                {
+                    b.Property<int>("OrderJobId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OrderJobId"));
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("OrderJobId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderJobs", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_OrderJobs_AmountsNonNegative", "[Cost] >= 0 AND [Price] >= 0");
+
+                            t.HasCheckConstraint("CK_OrderJobs_DescriptionNotBlank", "LEN(LTRIM(RTRIM([Description]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.OrderPart", b =>
+                {
+                    b.Property<int>("OrderPartId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OrderPartId"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("OrderPartId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderParts", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_OrderParts_AmountsNonNegative", "[UnitCost] >= 0 AND [UnitPrice] >= 0");
+
+                            t.HasCheckConstraint("CK_OrderParts_DescriptionNotBlank", "LEN(LTRIM(RTRIM([Description]))) > 0");
+
+                            t.HasCheckConstraint("CK_OrderParts_QuantityPositive", "[Quantity] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.OrderStatus", b =>
+                {
+                    b.Property<int>("OrderStatusId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OrderStatusName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("OrderStatusId");
+
+                    b.HasIndex("OrderStatusName")
+                        .IsUnique();
+
+                    b.ToTable("OrderStatuses", "dbo");
+
+                    b.HasData(
+                        new
+                        {
+                            OrderStatusId = 1,
+                            OrderStatusName = "Open"
+                        },
+                        new
+                        {
+                            OrderStatusId = 2,
+                            OrderStatusName = "InProgress"
+                        },
+                        new
+                        {
+                            OrderStatusId = 3,
+                            OrderStatusName = "Completed"
+                        },
+                        new
+                        {
+                            OrderStatusId = 4,
+                            OrderStatusName = "Cancelled"
+                        });
+                });
+
             modelBuilder.Entity("GarageManagerApi.Models.RefreshSession", b =>
                 {
                     b.Property<Guid>("RefreshSessionId")
@@ -3907,6 +4070,55 @@ namespace GarageManagerApi.Migrations
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("GarageManagerApi.Models.Order", b =>
+                {
+                    b.HasOne("GarageManagerApi.Models.Car", "Car")
+                        .WithMany()
+                        .HasForeignKey("CarId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GarageManagerApi.Models.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GarageManagerApi.Models.OrderStatus", "OrderStatus")
+                        .WithMany()
+                        .HasForeignKey("OrderStatusId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Car");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("OrderStatus");
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.OrderJob", b =>
+                {
+                    b.HasOne("GarageManagerApi.Models.Order", "Order")
+                        .WithMany("Jobs")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.OrderPart", b =>
+                {
+                    b.HasOne("GarageManagerApi.Models.Order", "Order")
+                        .WithMany("Parts")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("GarageManagerApi.Models.RefreshSession", b =>
                 {
                     b.HasOne("GarageManagerApi.Models.Account", null)
@@ -3965,6 +4177,13 @@ namespace GarageManagerApi.Migrations
             modelBuilder.Entity("GarageManagerApi.Models.Customer", b =>
                 {
                     b.Navigation("Cars");
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.Order", b =>
+                {
+                    b.Navigation("Jobs");
+
+                    b.Navigation("Parts");
                 });
 #pragma warning restore 612, 618
         }

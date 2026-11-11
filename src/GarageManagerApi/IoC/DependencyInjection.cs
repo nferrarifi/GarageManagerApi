@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<ICarModelService, CarModelService>();
         services.AddScoped<ICarService, CarService>();
         services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<IOrderService, OrderService>();
     }
 
     public static void AddRepositories(IServiceCollection services)
@@ -40,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<ICarModelRepository, CarModelRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICarRepository, CarRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
     }
