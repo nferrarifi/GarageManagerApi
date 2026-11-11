@@ -1,3 +1,4 @@
+using GarageManagerApi.Contracts.Requests;
 using GarageManagerApi.Contracts.Responses;
 using GarageManagerApi.Authorization;
 using GarageManagerApi.Services;
@@ -19,10 +20,10 @@ public class CarBrandsController : BaseApiController
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CarBrandResponse>>), StatusCodes.Status200OK)]
-    public async Task<ActionResult> GetAll(CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<CarBrandResponse>>), StatusCodes.Status200OK)]
+    public async Task<ActionResult> GetAll([FromQuery] PagedQueryRequest query, CancellationToken cancellationToken)
     {
-        var result = await _service.GetAllAsync(cancellationToken);
+        var result = await _service.GetAllAsync(query, cancellationToken);
         return HandleServiceResult(result);
     }
 

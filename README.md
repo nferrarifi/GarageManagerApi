@@ -8,9 +8,12 @@ and login issue application-signed JWTs. Account-owned customer data is not impl
 
 All catalog endpoints require a token meeting the `ReadOnly` access policy.
 
-- `GET /api/CarBrands`: all brands, ordered by name.
+- `GET /api/CarBrands` returns a page of brands ordered by name. Use `search` for
+  a partial name match, and `pageNumber` and `pageSize` to select a page.
 - `GET /api/CarBrands/{id}`: one brand, or `404` when it does not exist.
-- `GET /api/CarModels/brand/{brandId}`: models for a brand, ordered by name.
+- `GET /api/CarModels` returns a page of models ordered by name across all brands.
+  Pass `brandId` to limit the results to one brand, or use `GET /api/CarModels/brand/{brandId}`.
+  Use `search` for a partial name match, and `pageNumber` and `pageSize` to select a page.
   Returns `404` for an unknown brand; an existing brand with no models returns
   `200` with an empty `result` array. Entries contain `carModelId`, `carModelName`,
   and `carBrandId` inside the standard API response wrapper.

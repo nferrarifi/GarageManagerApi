@@ -13,13 +13,35 @@ public class CarModelRepository : ICarModelRepository
         _context = context;
     }
 
-    public async Task<IReadOnlyList<CarModel>> GetByBrandIdAsync(
-        int brandId, CancellationToken cancellationToken = default)
+    public Task<bool> ExistsAsync(int id, CancellationToken cancellationToken)
     {
-        return await _context.CarModels
-            .AsNoTracking()
-            .Where(model => model.CarBrandId == brandId)
-            .OrderBy(model => model.CarModelName)
-            .ToListAsync(cancellationToken);
+        return _context.CarModels.AnyAsync(model => model.CarModelId == id, cancellationToken);
+    }
+
+    public async Task<(IReadOnlyList<CarModel> Items, int Total)> GetPageAsync(
+        int? brandId, int pageNumber, int pageSize, string? search, CancellationToken cancellationToken)
+    {
+        var query = _context.CarModels.AsNoTracking();
+        if (brandId.HasValue)
+        {
+            query = query.Where(model => model.CarBrandId == brandId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToUpperInvariant();
+            query = query.Where(model => model.CarModelName.ToUpper().Contains(term));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var offset = (long)(pageNumber - 1) * pageSize;
+        if (offset >= total)
+        {
+            return (Array.Empty<CarModel>(), total);
+        }
+
+        var items = await query.OrderBy(model => model.CarModelName).ThenBy(model => model.CarModelId)
+            .Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
+        return (items, total);
     }
 }

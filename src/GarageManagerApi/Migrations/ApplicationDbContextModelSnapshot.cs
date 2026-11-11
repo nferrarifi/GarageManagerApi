@@ -136,6 +136,52 @@ namespace GarageManagerApi.Migrations
                     b.ToTable("Accounts", "dbo");
                 });
 
+            modelBuilder.Entity("GarageManagerApi.Models.Car", b =>
+                {
+                    b.Property<int>("CarId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CarId"));
+
+                    b.Property<DateTimeOffset?>("ArchivedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("CarModelId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Color")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LicensePlate")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("MileageKm")
+                        .HasColumnType("int");
+
+                    b.HasKey("CarId");
+
+                    b.HasIndex("CarModelId");
+
+                    b.HasIndex("CustomerId", "LicensePlate")
+                        .IsUnique();
+
+                    b.ToTable("Cars", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Cars_LicensePlateNotBlank", "LEN(LTRIM(RTRIM([LicensePlate]))) > 0");
+
+                            t.HasCheckConstraint("CK_Cars_MileageKm_NonNegative", "[MileageKm] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("GarageManagerApi.Models.CarBrand", b =>
                 {
                     b.Property<int>("CarBrandId")
@@ -3820,6 +3866,25 @@ namespace GarageManagerApi.Migrations
                     b.Navigation("AccessLevel");
                 });
 
+            modelBuilder.Entity("GarageManagerApi.Models.Car", b =>
+                {
+                    b.HasOne("GarageManagerApi.Models.CarModel", "CarModel")
+                        .WithMany("Cars")
+                        .HasForeignKey("CarModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GarageManagerApi.Models.Customer", "Customer")
+                        .WithMany("Cars")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CarModel");
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("GarageManagerApi.Models.CarModel", b =>
                 {
                     b.HasOne("GarageManagerApi.Models.CarBrand", "CarBrand")
@@ -3890,6 +3955,16 @@ namespace GarageManagerApi.Migrations
             modelBuilder.Entity("GarageManagerApi.Models.CarBrand", b =>
                 {
                     b.Navigation("CarModels");
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.CarModel", b =>
+                {
+                    b.Navigation("Cars");
+                });
+
+            modelBuilder.Entity("GarageManagerApi.Models.Customer", b =>
+                {
+                    b.Navigation("Cars");
                 });
 #pragma warning restore 612, 618
         }

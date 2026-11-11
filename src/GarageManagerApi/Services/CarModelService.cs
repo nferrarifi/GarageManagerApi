@@ -1,3 +1,4 @@
+using GarageManagerApi.Contracts.Requests;
 using GarageManagerApi.Contracts.Responses;
 using GarageManagerApi.Repositories;
 
@@ -14,21 +15,29 @@ public class CarModelService : ICarModelService
         _brandRepository = brandRepository;
     }
 
-    public async Task<ServiceResult<IReadOnlyList<CarModelResponse>>> GetByBrandIdAsync(
-        int brandId, CancellationToken cancellationToken = default)
+    public async Task<ServiceResult<PagedResult<CarModelResponse>>> GetAllAsync(
+        int? brandId, PagedQueryRequest query, CancellationToken cancellationToken = default)
     {
-        var brand = await _brandRepository.GetByIdAsync(brandId, cancellationToken);
-        if (brand is null)
+        if (query.PageNumber < 1 || query.PageSize is < 1 or > 100)
         {
-            return new ServiceResult<IReadOnlyList<CarModelResponse>>(false,
-                $"Car brand with ID {brandId} was not found.", errorType: ServiceErrorType.NotFound);
+            return new(false, "Page number must be positive and page size must be between 1 and 100.",
+                errorType: ServiceErrorType.Validation);
         }
 
-        var models = await _repository.GetByBrandIdAsync(brandId, cancellationToken);
-        IReadOnlyList<CarModelResponse> response = models
-            .Select(model => new CarModelResponse(model.CarModelId, model.CarModelName, model.CarBrandId))
-            .ToList();
+        if (brandId.HasValue)
+        {
+            var brand = await _brandRepository.GetByIdAsync(brandId.Value, cancellationToken);
+            if (brand is null)
+            {
+                return new ServiceResult<PagedResult<CarModelResponse>>(false,
+                    $"Car brand with ID {brandId} was not found.", errorType: ServiceErrorType.NotFound);
+            }
+        }
 
-        return new ServiceResult<IReadOnlyList<CarModelResponse>>(true, data: response);
+        var (models, total) = await _repository.GetPageAsync(
+            brandId, query.PageNumber, query.PageSize, query.Search, cancellationToken);
+        var items = models.Select(model => new CarModelResponse(model.CarModelId, model.CarModelName, model.CarBrandId)).ToList();
+        var page = PagedResult<CarModelResponse>.Create(items, total, query.PageNumber, query.PageSize);
+        return new(true, data: page);
     }
 }

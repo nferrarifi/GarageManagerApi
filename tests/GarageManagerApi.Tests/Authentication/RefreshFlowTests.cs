@@ -44,7 +44,7 @@ public class RefreshFlowTests
         Assert.NotEqual(raw, stored.TokenHash);
         var session = await context.RefreshSessions.AsNoTracking().SingleAsync();
         Assert.Equal(account.Id, session.AccountId);
-        Assert.InRange(session.ExpiresAtUtc - session.CreatedAtUtc, TimeSpan.FromDays(6.99), TimeSpan.FromDays(7.01));
+        Assert.InRange(session.ExpiresAtUtc - session.CreatedAtUtc, TimeSpan.FromDays(29.99), TimeSpan.FromDays(30.01));
     }
 
     [Fact]

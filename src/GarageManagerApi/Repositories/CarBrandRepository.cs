@@ -20,11 +20,25 @@ public class CarBrandRepository : ICarBrandRepository
             .SingleOrDefaultAsync(brand => brand.CarBrandId == id, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<CarBrand>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<CarBrand> Items, int Total)> GetPageAsync(
+        int pageNumber, int pageSize, string? search, CancellationToken cancellationToken)
     {
-        return await _context.CarBrands
-            .AsNoTracking()
-            .OrderBy(brand => brand.CarBrandName)
-            .ToListAsync(cancellationToken);
+        var query = _context.CarBrands.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToUpperInvariant();
+            query = query.Where(brand => brand.CarBrandName.ToUpper().Contains(term));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var offset = (long)(pageNumber - 1) * pageSize;
+        if (offset >= total)
+        {
+            return (Array.Empty<CarBrand>(), total);
+        }
+
+        var items = await query.OrderBy(brand => brand.CarBrandName).ThenBy(brand => brand.CarBrandId)
+            .Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
+        return (items, total);
     }
 }

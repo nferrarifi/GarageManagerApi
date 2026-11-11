@@ -13,6 +13,7 @@ public class ApplicationDbContext : IdentityUserContext<Account, Guid>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<CarBrand> CarBrands => Set<CarBrand>();
     public DbSet<CarModel> CarModels => Set<CarModel>();
+    public DbSet<Car> Cars => Set<Car>();
 
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)

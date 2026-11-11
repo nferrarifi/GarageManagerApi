@@ -7,4 +7,5 @@ public class CarModel
     public int CarBrandId { get; set; }
 
     public CarBrand CarBrand { get; set; } = null!;
+    public IEnumerable<Car> Cars { get; set; } = null!;
 }

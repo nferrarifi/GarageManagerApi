@@ -11,4 +11,5 @@ public class Customer
     public DateTimeOffset? ArchivedAtUtc { get; set; }
 
     public Account Account { get; set; } = null!;
+    public IEnumerable<Car> Cars { get; set; } = null!;
 }

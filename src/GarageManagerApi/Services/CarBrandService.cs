@@ -1,5 +1,5 @@
+using GarageManagerApi.Contracts.Requests;
 using GarageManagerApi.Contracts.Responses;
-using GarageManagerApi.Models;
 using GarageManagerApi.Repositories;
 
 namespace GarageManagerApi.Services;
@@ -27,14 +27,18 @@ public class CarBrandService : ICarBrandService
             data: new CarBrandResponse(brand.CarBrandId, brand.CarBrandName));
     }
 
-    public async Task<ServiceResult<IReadOnlyList<CarBrandResponse>>> GetAllAsync(
-        CancellationToken cancellationToken = default)
+    public async Task<ServiceResult<PagedResult<CarBrandResponse>>> GetAllAsync(
+        PagedQueryRequest query, CancellationToken cancellationToken = default)
     {
-        var brands = await _repository.GetAllAsync(cancellationToken);
-        IReadOnlyList<CarBrandResponse> response = brands
-            .Select(brand => new CarBrandResponse(brand.CarBrandId, brand.CarBrandName))
-            .ToList();
+        if (query.PageNumber < 1 || query.PageSize is < 1 or > 100)
+        {
+            return new(false, "Page number must be positive and page size must be between 1 and 100.",
+                errorType: ServiceErrorType.Validation);
+        }
 
-        return new ServiceResult<IReadOnlyList<CarBrandResponse>>(true, data: response);
+        var (brands, total) = await _repository.GetPageAsync(query.PageNumber, query.PageSize, query.Search, cancellationToken);
+        var items = brands.Select(brand => new CarBrandResponse(brand.CarBrandId, brand.CarBrandName)).ToList();
+        var page = PagedResult<CarBrandResponse>.Create(items, total, query.PageNumber, query.PageSize);
+        return new(true, data: page);
     }
 }
