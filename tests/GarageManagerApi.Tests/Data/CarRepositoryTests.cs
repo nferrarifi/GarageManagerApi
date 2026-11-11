@@ -1,6 +1,8 @@
 using GarageManagerApi.Data;
+using GarageManagerApi.Contracts.Requests;
 using GarageManagerApi.Models;
 using GarageManagerApi.Repositories;
+using GarageManagerApi.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,7 +25,7 @@ public class CarRepositoryTests
         var otherCustomer = new Customer { Account = other, CustomerName = "Bruno" };
         context.Customers.AddRange(customer, otherCustomer);
         await context.SaveChangesAsync();
-        var model = await context.CarModels.OrderBy(item => item.CarModelId).FirstAsync();
+        var model = await context.CarModels.Include(item => item.CarBrand).OrderBy(item => item.CarModelId).FirstAsync();
         var repository = new CarRepository(context);
         var input = new Car { CustomerId = customer.CustomerId, CarModelId = model.CarModelId, LicensePlate = " ab123cd " };
         var cancellationToken = CancellationToken.None;
@@ -31,6 +33,23 @@ public class CarRepositoryTests
         Assert.Null(await repository.CreateAsync(other.Id, input, cancellationToken));
         var car = Assert.IsType<Car>(await repository.CreateAsync(owner.Id, input, cancellationToken));
         Assert.Equal("AB123CD", car.LicensePlate);
+        context.Orders.AddRange(
+            new Order { CarId = car.CarId, CustomerId = customer.CustomerId },
+            new Order { CarId = car.CarId, CustomerId = customer.CustomerId, OrderStatusId = OrderStatus.CancelledId },
+            new Order { CarId = car.CarId, CustomerId = otherCustomer.CustomerId });
+        await context.SaveChangesAsync();
+
+        var service = new CarService(repository, new CarModelRepository(context), TimeProvider.System);
+        var detail = await service.GetByIdAsync(owner.Id, car.CarId, cancellationToken);
+        Assert.True(detail.Success);
+        Assert.Equal(model.CarModelName, detail.Data!.CarModelName);
+        Assert.Equal(model.CarBrandId, detail.Data.CarBrandId);
+        Assert.Equal(model.CarBrand.CarBrandName, detail.Data.CarBrandName);
+        Assert.Equal(2, detail.Data.OrderCount);
+
+        var list = await service.GetAllAsync(owner.Id, new CarQueryRequest { PageSize = 1 }, cancellationToken);
+        Assert.True(list.Success);
+        Assert.Equal(detail.Data, Assert.Single(list.Data!.Items));
         Assert.Null(await repository.GetByIdAsync(other.Id, car.CarId, cancellationToken));
         Assert.False(await repository.UpdateAsync(other.Id, car, cancellationToken));
         Assert.False(await repository.ArchiveAsync(other.Id, car.CarId, DateTimeOffset.UtcNow, cancellationToken));
@@ -39,7 +58,7 @@ public class CarRepositoryTests
             customerId: customer.CustomerId, carModelId: model.CarModelId, carBrandId: model.CarBrandId,
             licensePlate: "123cd");
         Assert.Equal(1, total);
-        Assert.Equal(car.CarId, Assert.Single(matches).CarId);
+        Assert.Equal(car.CarId, Assert.Single(matches).Car.CarId);
         Assert.Empty((await repository.GetPageAsync(owner.Id, 1, 20, customerId: otherCustomer.CustomerId)).Items);
         Assert.Empty((await repository.GetPageAsync(other.Id, 1, 20)).Items);
         Assert.Empty((await repository.GetPageAsync(owner.Id, 1, 20, licensePlate: "ZZZ")).Items);

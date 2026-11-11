@@ -21,7 +21,7 @@ public class CarService : ICarService
         _time = time;
     }
 
-    public async Task<ServiceResult<PagedResult<CarResponse>>> GetAllAsync(
+    public async Task<ServiceResult<PagedResult<CarDetailResponse>>> GetAllAsync(
         Guid accountId, CarQueryRequest query, CancellationToken cancellationToken)
     {
         var error = GetValidationError(query);
@@ -32,14 +32,19 @@ public class CarService : ICarService
 
         var (items, total) = await _repository.GetPageAsync(accountId, query.PageNumber, query.PageSize,
             query.CustomerId, query.CarModelId, query.CarBrandId, query.Search, cancellationToken);
-        var page = PagedResult<CarResponse>.Create(items.Select(ToResponse).ToList(), total, query.PageNumber, query.PageSize);
+        var page = PagedResult<CarDetailResponse>.Create(items.Select(ToDetailResponse).ToList(), total, query.PageNumber, query.PageSize);
         return new(true, data: page);
     }
 
-    public async Task<ServiceResult<CarResponse>> GetByIdAsync(Guid accountId, int id, CancellationToken cancellationToken)
+    public async Task<ServiceResult<CarDetailResponse>> GetByIdAsync(Guid accountId, int id, CancellationToken cancellationToken)
     {
-        var car = await _repository.GetByIdAsync(accountId, id, cancellationToken);
-        return car is null ? NotFound<CarResponse>() : new(true, data: ToResponse(car));
+        var row = await _repository.GetDetailAsync(accountId, id, cancellationToken);
+        if (row is null)
+        {
+            return NotFound<CarDetailResponse>();
+        }
+
+        return new(true, data: ToDetailResponse(row));
     }
 
     public async Task<ServiceResult<CarResponse>> CreateAsync(Guid accountId, CreateCarRequest request,
@@ -137,6 +142,13 @@ public class CarService : ICarService
     private static string? TrimOptional(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private static CarDetailResponse ToDetailResponse(CarReadRow row)
+    {
+        var car = row.Car;
+        return new CarDetailResponse(car.CarId, car.CustomerId, car.CarModelId, car.LicensePlate,
+            car.MileageKm, car.Color, car.Description, row.CarModelName, row.CarBrandId, row.CarBrandName, row.OrderCount);
     }
 
     private static CarResponse ToResponse(Car car)

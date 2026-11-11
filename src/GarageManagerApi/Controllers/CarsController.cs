@@ -26,7 +26,7 @@ public class CarsController : BaseApiController
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<PagedResult<CarResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<CarDetailResponse>>), StatusCodes.Status200OK)]
     public async Task<ActionResult> GetAll([FromQuery] CarQueryRequest query, CancellationToken cancellationToken)
     {
         var result = await _service.GetAllAsync(AccountId, query, cancellationToken);
@@ -34,8 +34,8 @@ public class CarsController : BaseApiController
     }
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType(typeof(ApiResponse<CarResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<CarResponse>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<CarDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<CarDetailResponse>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> GetById(int id, CancellationToken cancellationToken)
     {
         var result = await _service.GetByIdAsync(AccountId, id, cancellationToken);

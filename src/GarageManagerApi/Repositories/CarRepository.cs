@@ -14,7 +14,7 @@ public class CarRepository : ICarRepository
         _context = context;
     }
 
-    public async Task<(IReadOnlyList<Car> Items, int Total)> GetPageAsync(
+    public async Task<(IReadOnlyList<CarReadRow> Items, int Total)> GetPageAsync(
         Guid accountId, int pageNumber, int pageSize, int? customerId = null,
         int? carModelId = null, int? carBrandId = null, string? licensePlate = null,
         CancellationToken cancellationToken = default)
@@ -49,16 +49,24 @@ public class CarRepository : ICarRepository
         var offset = (long)(pageNumber - 1) * pageSize;
         if (offset >= total)
         {
-            return (Array.Empty<Car>(), total);
+            return (Array.Empty<CarReadRow>(), total);
         }
 
-        var items = await query.OrderBy(car => car.CarId).Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
+        var page = query.OrderBy(car => car.CarId).Skip((int)offset).Take(pageSize);
+        var items = await SelectReadRows(page, accountId).ToListAsync(cancellationToken);
         return (items, total);
     }
 
     public Task<Car?> GetByIdAsync(Guid accountId, int carId, CancellationToken cancellationToken)
     {
-        return ActiveCars(accountId).AsNoTracking().SingleOrDefaultAsync(car => car.CarId == carId, cancellationToken);
+        return ActiveCars(accountId).AsNoTracking()
+            .SingleOrDefaultAsync(car => car.CarId == carId, cancellationToken);
+    }
+
+    public Task<CarReadRow?> GetDetailAsync(Guid accountId, int carId, CancellationToken cancellationToken)
+    {
+        var query = ActiveCars(accountId).AsNoTracking().Where(car => car.CarId == carId);
+        return SelectReadRows(query, accountId).SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<Car?> CreateAsync(Guid accountId, Car car, CancellationToken cancellationToken)
@@ -108,6 +116,13 @@ public class CarRepository : ICarRepository
         var affected = await ActiveCars(accountId).Where(car => car.CarId == carId)
             .ExecuteUpdateAsync(update => update.SetProperty(car => car.ArchivedAtUtc, archivedAtUtc), cancellationToken);
         return affected != 0;
+    }
+
+    private IQueryable<CarReadRow> SelectReadRows(IQueryable<Car> cars, Guid accountId)
+    {
+        return cars.Select(car => new CarReadRow(car, car.CarModel.CarModelName, car.CarModel.CarBrandId,
+            car.CarModel.CarBrand.CarBrandName,
+            _context.Orders.Count(order => order.CarId == car.CarId && order.Customer.AccountId == accountId)));
     }
 
     private IQueryable<Car> ActiveCars(Guid accountId)
