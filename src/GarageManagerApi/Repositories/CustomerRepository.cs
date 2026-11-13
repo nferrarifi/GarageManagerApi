@@ -13,7 +13,7 @@ public class CustomerRepository : ICustomerRepository
         _context = context;
     }
 
-    public async Task<(IReadOnlyList<Customer> Items, int Total)> GetPageAsync(
+    public async Task<(IReadOnlyList<CustomerReadRow> Items, int Total)> GetPageAsync(
         Guid accountId, int pageNumber, int pageSize, string? search, CancellationToken cancellationToken)
     {
         var query = ActiveCustomers(accountId).AsNoTracking();
@@ -26,10 +26,15 @@ public class CustomerRepository : ICustomerRepository
         var total = await query.CountAsync(cancellationToken);
         var offset = (long)(pageNumber - 1) * pageSize;
         if (offset >= total)
-            return (Array.Empty<Customer>(), total);
+        {
+            return (Array.Empty<CustomerReadRow>(), total);
+        }
 
-        var items = await query.OrderBy(customer => customer.CustomerId)
-            .Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
+        var page = query.OrderBy(customer => customer.CustomerId).Skip((int)offset).Take(pageSize);
+        var items = await page.Select(customer => new CustomerReadRow(
+            customer,
+            customer.Cars.Count(car => car.ArchivedAtUtc == null),
+            _context.Orders.Count(order => order.CustomerId == customer.CustomerId))).ToListAsync(cancellationToken);
         return (items, total);
     }
 

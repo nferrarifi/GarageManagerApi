@@ -27,13 +27,4 @@ public class CarModelsController : BaseApiController
         var result = await _service.GetAllAsync(brandId, query, cancellationToken);
         return HandleServiceResult(result);
     }
-
-    [HttpGet("brand/{brandId:int}")]
-    [ProducesResponseType(typeof(ApiResponse<PagedResult<CarModelResponse>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<PagedResult<CarModelResponse>>), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> GetByBrandId(int brandId, [FromQuery] PagedQueryRequest query, CancellationToken cancellationToken)
-    {
-        var result = await _service.GetAllAsync(brandId, query, cancellationToken);
-        return HandleServiceResult(result);
-    }
 }

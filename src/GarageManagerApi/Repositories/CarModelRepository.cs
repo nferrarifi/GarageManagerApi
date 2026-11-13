@@ -18,8 +18,7 @@ public class CarModelRepository : ICarModelRepository
         return _context.CarModels.AnyAsync(model => model.CarModelId == id, cancellationToken);
     }
 
-    public async Task<(IReadOnlyList<CarModel> Items, int Total)> GetPageAsync(
-        int? brandId, int pageNumber, int pageSize, string? search, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<CarModel> Items, int Total)> GetPageAsync(int? brandId, int pageNumber, int pageSize, string? search, CancellationToken cancellationToken)
     {
         var query = _context.CarModels.AsNoTracking();
         if (brandId.HasValue)

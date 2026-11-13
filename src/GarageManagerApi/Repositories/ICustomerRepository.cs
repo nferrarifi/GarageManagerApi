@@ -4,7 +4,7 @@ namespace GarageManagerApi.Repositories;
 
 public interface ICustomerRepository
 {
-    Task<(IReadOnlyList<Customer> Items, int Total)> GetPageAsync(
+    Task<(IReadOnlyList<CustomerReadRow> Items, int Total)> GetPageAsync(
         Guid accountId, int pageNumber, int pageSize, string? search, CancellationToken cancellationToken);
     Task<Customer?> GetByIdAsync(Guid accountId, int id, CancellationToken cancellationToken);
     Task CreateAsync(Customer customer, CancellationToken cancellationToken);

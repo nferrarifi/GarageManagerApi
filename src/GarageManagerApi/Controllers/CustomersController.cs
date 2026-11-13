@@ -26,7 +26,7 @@ public class CustomersController : BaseApiController
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<PagedResult<CustomerResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<CustomerListItemResponse>>), StatusCodes.Status200OK)]
     public async Task<ActionResult> GetAll([FromQuery] PagedQueryRequest page, CancellationToken cancellationToken)
     {
         var result = await _service.GetAllAsync(AccountId, page, cancellationToken);

@@ -47,6 +47,15 @@ public class CustomerFlowTests
         Assert.Equal("Ana", customer.CustomerName);
         Assert.False(customer.IsBusiness);
         Assert.Null(customer.Email);
+        var modelId = await context.CarModels.Select(model => model.CarModelId).FirstAsync();
+        var car = new Car { CustomerId = customer.CustomerId, CarModelId = modelId, LicensePlate = "AB123CD" };
+        context.Cars.AddRange(car, new Car
+        {
+            CustomerId = customer.CustomerId, CarModelId = modelId, LicensePlate = "AB456CD",
+            ArchivedAtUtc = DateTimeOffset.UtcNow
+        });
+        context.Orders.Add(new Order { CustomerId = customer.CustomerId, Car = car, OrderStatusId = OrderStatus.CancelledId });
+        await context.SaveChangesAsync();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(created.Headers.Location)).StatusCode);
 
         var foreignUrl = $"/api/Customers/{otherCustomer.CustomerId}";
@@ -59,15 +68,18 @@ public class CustomerFlowTests
         Assert.Equal(HttpStatusCode.OK,
             (await client.PutAsJsonAsync(ownUrl, new { customerName = "Ana Pérez" })).StatusCode);
         const string listUrl = "/api/Customers?search=%20aNa%20&pageNumber=1&pageSize=1";
-        var page = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CustomerResponse>>>(listUrl))!.Result!;
+        var page = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CustomerListItemResponse>>>(listUrl))!.Result!;
         Assert.Equal(1, page.ItemsTotal);
-        Assert.Equal("Ana Pérez", Assert.Single(page.Items).CustomerName);
+        var item = Assert.Single(page.Items);
+        Assert.Equal("Ana Pérez", item.CustomerName);
+        Assert.Equal(1, item.VehicleCount);
+        Assert.Equal(1, item.OrderCount);
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(ownUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(ownUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
             (await client.PutAsJsonAsync(ownUrl, new { customerName = "Changed" })).StatusCode);
-        var afterDelete = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CustomerResponse>>>(listUrl))!.Result!;
+        var afterDelete = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CustomerListItemResponse>>>(listUrl))!.Result!;
         Assert.Equal(0, afterDelete.ItemsTotal);
         Assert.Empty(afterDelete.Items);
         var archived = await context.Customers.AsNoTracking().SingleAsync(row => row.CustomerId == customer.CustomerId);

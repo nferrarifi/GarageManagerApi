@@ -16,15 +16,20 @@ public class CustomerService : ICustomerService
         _time = time;
     }
 
-    public async Task<ServiceResult<PagedResult<CustomerResponse>>> GetAllAsync(
+    public async Task<ServiceResult<PagedResult<CustomerListItemResponse>>> GetAllAsync(
         Guid accountId, PagedQueryRequest page, CancellationToken cancellationToken)
     {
         if (page.PageNumber < 1 || page.PageSize is < 1 or > 100)
+        {
             return new(false, "Page number must be positive and page size must be between 1 and 100.", errorType: ServiceErrorType.Validation);
+        }
 
         var (items, total) = await _repository.GetPageAsync(accountId, page.PageNumber, page.PageSize, page.Search, cancellationToken);
 
-        return new(true, data: PagedResult<CustomerResponse>.Create(items.Select(ToResponse).ToList(), total, page.PageNumber, page.PageSize));
+        var customers = items.Select(row => new CustomerListItemResponse(row.Customer.CustomerId,
+            row.Customer.CustomerName, row.Customer.IsBusiness, row.Customer.PhoneNumber, row.Customer.Email,
+            row.VehicleCount, row.OrderCount)).ToList();
+        return new(true, data: PagedResult<CustomerListItemResponse>.Create(customers, total, page.PageNumber, page.PageSize));
     }
 
     public async Task<ServiceResult<CustomerResponse>> GetByIdAsync(Guid accountId, int id,
