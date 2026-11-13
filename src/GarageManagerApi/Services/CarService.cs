@@ -133,6 +133,7 @@ public class CarService : ICarService
             CustomerId = customerId,
             CarModelId = request.CarModelId,
             LicensePlate = request.LicensePlate.Trim().ToUpperInvariant(),
+            Year = request.Year,
             MileageKm = request.MileageKm,
             Color = TrimOptional(request.Color),
             Description = TrimOptional(request.Description)
@@ -148,12 +149,12 @@ public class CarService : ICarService
     {
         var car = row.Car;
         return new CarDetailResponse(car.CarId, car.CustomerId, car.CarModelId, car.LicensePlate,
-            car.MileageKm, car.Color, car.Description, row.CarModelName, row.CarBrandId, row.CarBrandName, row.OrderCount);
+            car.Year, car.MileageKm, car.Color, car.Description, row.CarModelName, row.CarBrandId, row.CarBrandName, row.OrderCount);
     }
 
     private static CarResponse ToResponse(Car car)
     {
-        return new CarResponse(car.CarId, car.CustomerId, car.CarModelId, car.LicensePlate, car.MileageKm, car.Color, car.Description);
+        return new CarResponse(car.CarId, car.CustomerId, car.CarModelId, car.LicensePlate, car.Year, car.MileageKm, car.Color, car.Description);
     }
 
     private static ServiceResult<T> NotFound<T>()

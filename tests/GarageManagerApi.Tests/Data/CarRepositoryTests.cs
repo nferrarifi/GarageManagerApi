@@ -33,6 +33,7 @@ public class CarRepositoryTests
         Assert.Null(await repository.CreateAsync(other.Id, input, cancellationToken));
         var car = Assert.IsType<Car>(await repository.CreateAsync(owner.Id, input, cancellationToken));
         Assert.Equal("AB123CD", car.LicensePlate);
+        Assert.Null(car.Year);
         context.Orders.AddRange(
             new Order { CarId = car.CarId, CustomerId = customer.CustomerId },
             new Order { CarId = car.CarId, CustomerId = customer.CustomerId, OrderStatusId = OrderStatus.CancelledId },
@@ -64,8 +65,11 @@ public class CarRepositoryTests
         Assert.Empty((await repository.GetPageAsync(owner.Id, 1, 20, licensePlate: "ZZZ")).Items);
 
         car.MileageKm = 1500;
+        car.Year = 2021;
         Assert.True(await repository.UpdateAsync(owner.Id, car, cancellationToken));
-        Assert.Equal(1500, (await repository.GetByIdAsync(owner.Id, car.CarId, cancellationToken))!.MileageKm);
+        var updated = await service.GetByIdAsync(owner.Id, car.CarId, cancellationToken);
+        Assert.Equal(1500, updated.Data!.MileageKm);
+        Assert.Equal(2021, updated.Data.Year);
 
         customer.ArchivedAtUtc = DateTimeOffset.UtcNow;
         await context.SaveChangesAsync();

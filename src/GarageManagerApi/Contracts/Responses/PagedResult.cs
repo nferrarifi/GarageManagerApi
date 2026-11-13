@@ -16,7 +16,7 @@ namespace GarageManagerApi.Contracts.Responses
                 ItemsTotal = itemsTotal,
                 PageNumber = pageNumber,
                 PageSize = pageSize,
-                PageTotal = (int)Math.Ceiling((double)itemsTotal / pageSize)
+                PageTotal = pageSize == 0 ? 0 : (int)Math.Ceiling((double)itemsTotal / pageSize)
             };
         }
     }

@@ -10,6 +10,8 @@ public class CarRequest
     [Required, MaxLength(100)]
     public string LicensePlate { get; set; } = string.Empty;
 
+    public int? Year { get; set; }
+
     [Range(0, int.MaxValue)]
     public int? MileageKm { get; set; }
 

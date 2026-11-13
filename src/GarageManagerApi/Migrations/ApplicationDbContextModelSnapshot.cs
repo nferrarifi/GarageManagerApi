@@ -167,6 +167,9 @@ namespace GarageManagerApi.Migrations
                     b.Property<int?>("MileageKm")
                         .HasColumnType("int");
 
+                    b.Property<int?>("Year")
+                        .HasColumnType("int");
+
                     b.HasKey("CarId");
 
                     b.HasIndex("CarModelId");

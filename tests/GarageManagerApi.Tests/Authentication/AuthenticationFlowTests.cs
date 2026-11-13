@@ -168,6 +168,10 @@ public class AuthenticationFlowTests
             services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
             services.AddScoped<ICustomerRepository, CustomerRepository>();
             services.AddScoped<ICustomerService, CustomerService>();
+            services.AddScoped<ICarBrandRepository, CarBrandRepository>();
+            services.AddScoped<ICarBrandService, CarBrandService>();
+            services.AddScoped<ICarModelRepository, CarModelRepository>();
+            services.AddScoped<ICarModelService, CarModelService>();
             services.AddScoped<IRefreshSessionService, RefreshSessionService>();
             services.AddScoped<CookieRequestGuard>();
             services.AddScoped<AccountTokenValidator>();

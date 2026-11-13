@@ -21,7 +21,7 @@ public class CarBrandsController : BaseApiController
 
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<CarBrandResponse>>), StatusCodes.Status200OK)]
-    public async Task<ActionResult> GetAll([FromQuery] PagedQueryRequest query, CancellationToken cancellationToken)
+    public async Task<ActionResult> GetAll([FromQuery] CatalogQueryRequest query, CancellationToken cancellationToken)
     {
         var result = await _service.GetAllAsync(query, cancellationToken);
         return HandleServiceResult(result);

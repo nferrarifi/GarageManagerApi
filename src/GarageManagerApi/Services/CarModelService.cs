@@ -18,9 +18,9 @@ public class CarModelService : ICarModelService
     public async Task<ServiceResult<PagedResult<CarModelResponse>>> GetAllAsync(
         int? brandId, PagedQueryRequest query, CancellationToken cancellationToken = default)
     {
-        if (query.PageNumber < 1 || query.PageSize is < 1 or > 100)
+        if (query.PageNumber < 1 || query.PageSize is < 0 or > 100)
         {
-            return new(false, "Page number must be positive and page size must be between 1 and 100.",
+            return new(false, "Page number must be positive and page size must be between 0 and 100.",
                 errorType: ServiceErrorType.Validation);
         }
 
@@ -37,7 +37,9 @@ public class CarModelService : ICarModelService
         var (models, total) = await _repository.GetPageAsync(
             brandId, query.PageNumber, query.PageSize, query.Search, cancellationToken);
         var items = models.Select(model => new CarModelResponse(model.CarModelId, model.CarModelName, model.CarBrandId)).ToList();
-        var page = PagedResult<CarModelResponse>.Create(items, total, query.PageNumber, query.PageSize);
+        var page = query.PageSize == 0
+            ? PagedResult<CarModelResponse>.Create(items, total, 1, total)
+            : PagedResult<CarModelResponse>.Create(items, total, query.PageNumber, query.PageSize);
         return new(true, data: page);
     }
 }

@@ -6,6 +6,7 @@ public class Car
     public int CustomerId { get; set; }
     public int CarModelId { get; set; }
     public string LicensePlate { get; set; } = string.Empty;
+    public int? Year { get; set; }
     public int? MileageKm { get; set; }
     public string? Color { get; set; }
     public string? Description { get; set; }

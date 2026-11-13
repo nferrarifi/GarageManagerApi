@@ -32,6 +32,13 @@ public class CarModelRepository : ICarModelRepository
             query = query.Where(model => model.CarModelName.ToUpper().Contains(term));
         }
 
+        var ordered = query.OrderBy(model => model.CarModelName).ThenBy(model => model.CarModelId);
+        if (pageSize == 0)
+        {
+            var allItems = await ordered.ToListAsync(cancellationToken);
+            return (allItems, allItems.Count);
+        }
+
         var total = await query.CountAsync(cancellationToken);
         var offset = (long)(pageNumber - 1) * pageSize;
         if (offset >= total)
@@ -39,8 +46,7 @@ public class CarModelRepository : ICarModelRepository
             return (Array.Empty<CarModel>(), total);
         }
 
-        var items = await query.OrderBy(model => model.CarModelName).ThenBy(model => model.CarModelId)
-            .Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
+        var items = await ordered.Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
         return (items, total);
     }
 }

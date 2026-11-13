@@ -22,7 +22,7 @@ public class CarModelsController : BaseApiController
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<CarModelResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<CarModelResponse>>), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> GetAll([FromQuery] int? brandId, [FromQuery] PagedQueryRequest query, CancellationToken cancellationToken)
+    public async Task<ActionResult> GetAll([FromQuery] int? brandId, [FromQuery] CatalogQueryRequest query, CancellationToken cancellationToken)
     {
         var result = await _service.GetAllAsync(brandId, query, cancellationToken);
         return HandleServiceResult(result);

@@ -87,6 +87,7 @@ public class CarRepository : ICarRepository
             CustomerId = car.CustomerId,
             CarModelId = car.CarModelId,
             LicensePlate = car.LicensePlate.Trim().ToUpperInvariant(),
+            Year = car.Year,
             MileageKm = car.MileageKm,
             Color = car.Color,
             Description = car.Description
@@ -104,6 +105,7 @@ public class CarRepository : ICarRepository
             .ExecuteUpdateAsync(update => update
                 .SetProperty(item => item.CarModelId, car.CarModelId)
                 .SetProperty(item => item.LicensePlate, plate)
+                .SetProperty(item => item.Year, car.Year)
                 .SetProperty(item => item.MileageKm, car.MileageKm)
                 .SetProperty(item => item.Color, car.Color)
                 .SetProperty(item => item.Description, car.Description), cancellationToken);

@@ -30,6 +30,13 @@ public class CarBrandRepository : ICarBrandRepository
             query = query.Where(brand => brand.CarBrandName.ToUpper().Contains(term));
         }
 
+        var ordered = query.OrderBy(brand => brand.CarBrandName).ThenBy(brand => brand.CarBrandId);
+        if (pageSize == 0)
+        {
+            var allItems = await ordered.ToListAsync(cancellationToken);
+            return (allItems, allItems.Count);
+        }
+
         var total = await query.CountAsync(cancellationToken);
         var offset = (long)(pageNumber - 1) * pageSize;
         if (offset >= total)
@@ -37,8 +44,7 @@ public class CarBrandRepository : ICarBrandRepository
             return (Array.Empty<CarBrand>(), total);
         }
 
-        var items = await query.OrderBy(brand => brand.CarBrandName).ThenBy(brand => brand.CarBrandId)
-            .Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
+        var items = await ordered.Skip((int)offset).Take(pageSize).ToListAsync(cancellationToken);
         return (items, total);
     }
 }
